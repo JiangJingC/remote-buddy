@@ -60,6 +60,7 @@ final class AppSettings: ObservableObject {
         static let voiceTapModeEnabled = "voiceTapModeEnabled"
         static let voiceKeyMode = "voiceKeyMode"
         static let voiceAutoStopMinutes = "voiceAutoStopMinutes"
+        static let temporaryDefaultInputSwitchEnabled = "voice.temporaryDefaultInputSwitchEnabled"
         static let hideAllActionFeedback = "hideAllActionFeedback"
         static let hideSuccessActionFeedback = "hideSuccessActionFeedback"
         static let lastLaunchedBuild = "launch.lastLaunchedBuild"
@@ -348,6 +349,13 @@ final class AppSettings: ObservableObject {
     @Published var voiceAutoStopDuration: VoiceAutoStopDuration {
         didSet {
             defaults.set(voiceAutoStopDuration.rawValue, forKey: Keys.voiceAutoStopMinutes)
+        }
+    }
+
+    /// 遥控器收音会话期间是否自动将系统默认麦克风临时切换为 Remote Buddy Mic，结束后恢复原物理麦克风。
+    @Published var temporaryDefaultInputSwitchEnabled: Bool {
+        didSet {
+            defaults.set(temporaryDefaultInputSwitchEnabled, forKey: Keys.temporaryDefaultInputSwitchEnabled)
         }
     }
 
@@ -641,6 +649,9 @@ final class AppSettings: ObservableObject {
         let storedVoiceAutoStopMinutes = (defaults.object(forKey: Keys.voiceAutoStopMinutes) as? NSNumber)?.intValue
         voiceAutoStopDuration = storedVoiceAutoStopMinutes
             .flatMap(VoiceAutoStopDuration.init(rawValue:)) ?? .fiveMinutes
+        temporaryDefaultInputSwitchEnabled = defaults.object(forKey: Keys.temporaryDefaultInputSwitchEnabled) == nil
+            ? true
+            : defaults.bool(forKey: Keys.temporaryDefaultInputSwitchEnabled)
         hideAllActionFeedback = defaults.bool(forKey: Keys.hideAllActionFeedback)
         hideSuccessActionFeedback = defaults.object(forKey: Keys.hideSuccessActionFeedback) == nil
             ? true

@@ -412,6 +412,8 @@
 "about.preferences.voice_auto_stop_duration.10m" = "10 分钟";
 "about.preferences.voice_auto_stop_duration.15m" = "15 分钟";
 "about.preferences.voice_auto_stop_duration.30m" = "30 分钟";
+"about.preferences.temporary_default_input_switch" = "遥控器收音时临时切换系统默认麦克风";
+"about.preferences.temporary_default_input_switch_help" = "按下遥控器语音键时，自动在发送语音快捷键前将系统默认输入设备临时切到 Remote Buddy Mic，并在收音结束后恢复原物理麦克风（适配腾讯 Chatterfly 等「自动检测」跟随系统默认的语音工具，不影响平时键盘语音输入与会议麦克风）。";
 "settings.overview.ready" = "权限与麦克风均已就绪";
 "settings.overview.missing_requirements" = "待设置：%@";
 "settings.overview.open_section" = "打开%@设置";

@@ -52,7 +52,7 @@ struct ConfiguredButtonAction: Codable, Equatable {
 
     init(
         action: ButtonAction,
-        shortcut: CustomKeyboardShortcut?,
+        shortcut: CustomKeyboardShortcut? = nil,
         shortcutDeliveryMode: ShortcutDeliveryMode? = nil,
         applicationProfileID: UUID? = nil,
         urlString: String? = nil,

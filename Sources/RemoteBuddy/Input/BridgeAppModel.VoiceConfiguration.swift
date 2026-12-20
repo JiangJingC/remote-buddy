@@ -70,6 +70,10 @@ extension BridgeAppModel {
             onIdle: { [weak self, trigger = voiceTapTrigger] in
                 trigger.reset()
                 self?.preferredInputSourceMonitor.endVoiceSession()
+                self?.defaultInputCoordinator.endVoiceSession(
+                    owner: .tapVoiceSession,
+                    reason: "voice_tap_idle"
+                )
                 self?.flushPendingVoiceToolMappingRefresh()
                 self?.releaseVirtualAudioOutputIfUnused(reason: "voice_tap_idle")
                 KeyboardInjector.startPostVoicePhantomModifierSweep()
@@ -96,6 +100,11 @@ extension BridgeAppModel {
         let report: (VoiceInputDestinationWaitResult) -> Void = { [weak self] result in
             if case let .cancelled(reason) = result {
                 self?.preferredInputSourceMonitor.endVoiceSession()
+                self?.defaultInputCoordinator.endVoiceSession(
+                    owner: .tapVoiceSession,
+                    reason: "tap_prepare_cancelled",
+                    immediate: true
+                )
                 self?.recordApplicationIntegrationStatus(.cancelled(reason))
             }
             completion(result)
@@ -114,18 +123,29 @@ extension BridgeAppModel {
                 )
             },
             { [weak self] done in self?.voiceInputDestinationCoordinator.waitUntilReady(completion: done) ?? .cancelled(.superseded) },
+            { [weak self] done in self?.defaultInputCoordinator.prepareStage(owner: .tapVoiceSession, completion: done) ?? .cancelled(.superseded) },
         ], completion: report)
         switch wait {
         case .immediate:
             return .immediate
         case let .cancelled(reason):
             preferredInputSourceMonitor.endVoiceSession()
+            defaultInputCoordinator.endVoiceSession(
+                owner: .tapVoiceSession,
+                reason: "tap_prepare_cancelled",
+                immediate: true
+            )
             recordApplicationIntegrationStatus(.cancelled(reason))
             return .cancelled(reason)
         case let .waiting(operation):
             return .waiting(.mainQueueCancellation { [weak self] in
                 operation.cancel()
                 self?.preferredInputSourceMonitor.endVoiceSession()
+                self?.defaultInputCoordinator.endVoiceSession(
+                    owner: .tapVoiceSession,
+                    reason: "tap_prepare_cancelled",
+                    immediate: true
+                )
             })
         }
     }

@@ -276,11 +276,21 @@ final class BridgeAppModel: ObservableObject, BluetoothRemoteBridgeDelegate {
             self?.handleVoiceInputDestinationState(state)
         }
     )
+    lazy var defaultInputCoordinator = VoiceSessionDefaultInputCoordinator(
+        isEnabled: { [weak self] in
+            !AppLogger.isTestProcess() && (self?.settings.temporaryDefaultInputSwitchEnabled ?? false)
+        },
+        defaults: settings.defaults,
+        onDidChangeDefaultInput: { [weak self] in
+            self?.refreshInputAudioDevicesSnapshot()
+        }
+    )
     lazy var voiceTapTrigger = VoiceTapTrigger(selectedMode: { [settings] in settings.effectiveVoiceKeyMode })
     lazy var voiceTapSession = makeVoiceTapSession()
     private var voiceToolCancellable: AnyCancellable?
     private var applicationIntegrationCancellable: AnyCancellable?
     private var remoteDiscoverySettingsCancellable: AnyCancellable?
+    private var temporaryDefaultInputSwitchCancellable: AnyCancellable?
     var voiceKeyLatch = VoiceKeyLatch()
     var voiceKeyReleaseRetry: ScheduledOperation?
     var voiceKeyReleaseRetryGeneration: UInt64 = 0
@@ -463,6 +473,15 @@ final class BridgeAppModel: ObservableObject, BluetoothRemoteBridgeDelegate {
             // on the next run-loop turn and let the single demand predicate decide.
             .dropFirst().receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.synchronizeBluetoothDiscovery() }
+        temporaryDefaultInputSwitchCancellable = settings.$temporaryDefaultInputSwitchEnabled
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] enabled in
+                if !enabled {
+                    self?.defaultInputCoordinator.flushPendingRestoreIfIdle(reason: "setting_disabled")
+                }
+            }
         settings.onVoiceShortcutResetToPrimary = { [weak self] hadSecondaryState in
             self?.handleVoiceShortcutResetToPrimary(hadSecondaryState: hadSecondaryState)
         }
@@ -567,6 +586,7 @@ final class BridgeAppModel: ObservableObject, BluetoothRemoteBridgeDelegate {
         pendingHIDServiceMappingRefresh = false
         hidServiceMappingRefreshGeneration &+= 1
         guard started else {
+            defaultInputCoordinator.restoreImmediately(reason: "app_stop")
             audio.invalidatePendingWork()
             return
         }
@@ -584,6 +604,7 @@ final class BridgeAppModel: ObservableObject, BluetoothRemoteBridgeDelegate {
         vendorGATTButtonObservedProfileIDs.removeAll()
         voiceSession.end()
         releaseVoiceKeyIfNeeded()
+        defaultInputCoordinator.restoreImmediately(reason: "app_stop")
         stopHIDMonitors()
         stopBTLEServerLogSource(clearingRedactedObservation: true)
         isAudioOutputReady = false

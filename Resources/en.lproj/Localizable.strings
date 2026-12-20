@@ -412,6 +412,8 @@
 "about.preferences.voice_auto_stop_duration.10m" = "10 min";
 "about.preferences.voice_auto_stop_duration.15m" = "15 min";
 "about.preferences.voice_auto_stop_duration.30m" = "30 min";
+"about.preferences.temporary_default_input_switch" = "Temporarily switch system default microphone during remote voice";
+"about.preferences.temporary_default_input_switch_help" = "Before sending the voice shortcut for a remote session, temporarily switches macOS system default input to Remote Buddy Mic and restores your previous physical microphone afterward—ideal for voice tools like Tencent Chatterfly whose Auto-Detect follows the system default mic, while leaving keyboard dictation and calls untouched.";
 "settings.overview.ready" = "Permissions and microphone ready";
 "settings.overview.missing_requirements" = "Needs setup: %@";
 "settings.overview.open_section" = "Open %@ settings";

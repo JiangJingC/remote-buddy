@@ -370,6 +370,9 @@ extension RemoteBuddyAppDelegate {
                     "target={\(CoreAudioDeviceCatalog.deviceDiagnostic(targetDevice))}"
             )
             DispatchQueue.main.async { [weak self] in
+                if applied {
+                    self?.model.defaultInputCoordinator.noteUserSelectedDefaultInputDevice(uid: uid)
+                }
                 self?.model.refreshInputAudioDevicesSnapshot()
             }
         }

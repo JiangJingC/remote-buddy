@@ -295,36 +295,52 @@ private struct GeneralPreferencesSectionsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SettingsTitledSection(title: localization.text("settings.general.voice_behavior")) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 14) {
-                        Image(systemName: "timer")
-                            .font(.title3)
-                            .foregroundStyle(Color.accentColor)
-                            .frame(width: AppTheme.leadingIconWidth)
-                        Text(localization.text("about.preferences.voice_auto_stop_duration"))
-                            .font(AppTheme.cardTitleFont)
-                        Spacer(minLength: 16)
-                        Picker(
-                            localization.text("about.preferences.voice_auto_stop_duration"),
-                            selection: $settings.voiceAutoStopDuration
-                        ) {
-                            ForEach(VoiceAutoStopDuration.allCases) { duration in
-                                Text(localization.text(duration.titleKey)).tag(duration)
+                VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 14) {
+                            Image(systemName: "timer")
+                                .font(.title3)
+                                .foregroundStyle(Color.accentColor)
+                                .frame(width: AppTheme.leadingIconWidth)
+                            Text(localization.text("about.preferences.voice_auto_stop_duration"))
+                                .font(AppTheme.cardTitleFont)
+                            Spacer(minLength: 16)
+                            Picker(
+                                localization.text("about.preferences.voice_auto_stop_duration"),
+                                selection: $settings.voiceAutoStopDuration
+                            ) {
+                                ForEach(VoiceAutoStopDuration.allCases) { duration in
+                                    Text(localization.text(duration.titleKey)).tag(duration)
+                                }
                             }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                            .frame(width: 345)
+                            .accessibilityIdentifier("general-voice-auto-stop-picker")
                         }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
-                        .frame(width: 345)
-                        .accessibilityIdentifier("general-voice-auto-stop-picker")
+                        Text(localization.text("about.preferences.voice_auto_stop_duration_help"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.leading, AppTheme.leadingIconWidth + 14)
                     }
-                    Text(localization.text("about.preferences.voice_auto_stop_duration_help"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.leading, AppTheme.leadingIconWidth + 14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+
+                    Divider()
+
+                    preferenceRow(
+                        symbol: "mic.badge.plus",
+                        titleKey: "about.preferences.temporary_default_input_switch",
+                        detailKey: "about.preferences.temporary_default_input_switch_help"
+                    ) {
+                        Toggle("", isOn: $settings.temporaryDefaultInputSwitchEnabled)
+                            .labelsHidden()
+                            .accessibilityLabel(localization.text("about.preferences.temporary_default_input_switch"))
+                            .toggleStyle(.switch)
+                            .accessibilityIdentifier("general-temporary-default-input-switch-toggle")
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 6)
             }
 
             SettingsTitledSection(title: localization.text("settings.general.display_group")) {

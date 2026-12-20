@@ -51,6 +51,7 @@ extension BridgeAppModel {
             finishLongRecording(reason: "open_rejected")
             return false
         }
+        defaultInputCoordinator.prepareForVoiceSession(owner: .longRecording) { }
         scheduleLongRecordingOpenTimeout(generation: generation)
         AppLogger.shared.write("LONG RECORDING opening generation=\(generation)")
         return true
@@ -85,6 +86,7 @@ extension BridgeAppModel {
         } else {
             longRecordingBridge = nil
         }
+        defaultInputCoordinator.endVoiceSession(owner: .longRecording, reason: reason)
         releaseVirtualAudioOutputIfUnused(reason: "long_recording_stopped")
         AppLogger.shared.write(
             "LONG RECORDING stopping reason=\(reason) close_written=\(closeWritten)"
@@ -119,6 +121,7 @@ extension BridgeAppModel {
         longRecordingRequested = false
         longRecordingGeneration &+= 1
         cancelLongRecordingTimers()
+        defaultInputCoordinator.endVoiceSession(owner: .longRecording, reason: reason)
         releaseVirtualAudioOutputIfUnused(reason: "long_recording_finished")
         AppLogger.shared.write("LONG RECORDING finished reason=\(reason)")
     }
@@ -436,6 +439,7 @@ extension BridgeAppModel {
         }
         _ = voiceTapSession.cancelVoiceWithoutStopTap()
         releaseVoiceKeyIfNeeded(forceSoftware: true)
+        defaultInputCoordinator.restoreImmediately(reason: "manual_reset")
         endVoiceSessionIfNeeded(flushAudio: true)
         releaseVirtualAudioOutputIfUnused(reason: "manual_voice_reset")
         AppLogger.shared.write(

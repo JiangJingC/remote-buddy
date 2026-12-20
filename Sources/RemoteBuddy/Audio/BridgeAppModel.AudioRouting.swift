@@ -68,6 +68,9 @@ extension BridgeAppModel {
                 guard let self, self.started, self.audio.startupGeneration == generation else { return }
                 self.audio.cachedInputDevices = inputDevices
                 self.audio.cachedDefaultInputUID = defaultInputUID
+                if !AppLogger.isTestProcess() {
+                    self.defaultInputCoordinator.recoverInterruptedSessionIfNeeded()
+                }
                 self.prepareAudioStartup(generation: generation, devices: devices)
             }
         }
@@ -315,6 +318,7 @@ extension BridgeAppModel {
         voiceSession.commandAudio.cancel()
         voiceTapSession.suspend()
         releaseVoiceKeyIfNeeded()
+        defaultInputCoordinator.restoreImmediately(reason: reason)
         endVoiceSessionIfNeeded()
         audio.output.stop()
         isAudioOutputReady = false

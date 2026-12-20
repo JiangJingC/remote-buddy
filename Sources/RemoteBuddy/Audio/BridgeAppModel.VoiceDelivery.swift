@@ -180,7 +180,12 @@ extension BridgeAppModel {
             ? settings.effectiveVoiceKeyMode
             : (heldVoiceKeyMode ?? pendingVoiceKeyMode ?? settings.effectiveVoiceKeyMode)
         guard forceSoftware || !mode.usesHardwareMapping || requiresOrderedVoiceFn else {
-            if streaming { clearApplicationIntegrationStatus() }
+            if streaming {
+                clearApplicationIntegrationStatus()
+                defaultInputCoordinator.prepareForVoiceSession(owner: .hardwareVoiceKey) { }
+            } else {
+                defaultInputCoordinator.endVoiceSession(owner: .hardwareVoiceKey, reason: "hardware_voice_stop")
+            }
             completion(true)
             return true
         }
@@ -230,6 +235,11 @@ extension BridgeAppModel {
                     self.voiceSession.commandAudio.cancel()
                     self.voiceKeyLatch.rollback(transition)
                     self.preferredInputSourceMonitor.endVoiceSession()
+                    self.defaultInputCoordinator.endVoiceSession(
+                        owner: .heldVoiceKey,
+                        reason: "activation_cancelled",
+                        immediate: true
+                    )
                     if targetChanged {
                         self.recordApplicationIntegrationStatus(.cancelled(.targetChanged))
                     } else {
@@ -258,7 +268,16 @@ extension BridgeAppModel {
                     guard let self else { completion(false); return }
                     guard self.voiceKeyActivationGeneration == generation,
                           self.voiceKeyActivationInProgress else { immediateResult = false; return }
-                    activationCompleted(result == .ready)
+                    guard result == .ready else {
+                        activationCompleted(false)
+                        return
+                    }
+                    self.defaultInputCoordinator.prepareForVoiceSession(owner: .heldVoiceKey) { [weak self] in
+                        guard let self else { completion(false); return }
+                        guard self.voiceKeyActivationGeneration == generation,
+                              self.voiceKeyActivationInProgress else { immediateResult = false; return }
+                        activationCompleted(true)
+                    }
                 }
                 switch self.applicationIntegrationController.prepareForVoiceInput(
                     expectedTarget: initialIntegrationTarget,
@@ -307,6 +326,11 @@ extension BridgeAppModel {
         let completion = pendingVoiceKeyActivationCompletion
         pendingVoiceKeyActivationCompletion = nil
         preferredInputSourceMonitor.endVoiceSession()
+        defaultInputCoordinator.endVoiceSession(
+            owner: .heldVoiceKey,
+            reason: "pending_down_cancelled",
+            immediate: true
+        )
         completion?(false)
     }
 
@@ -321,6 +345,11 @@ extension BridgeAppModel {
                 pendingVoiceKeyMode = nil
                 voiceSession.commandAudio.cancel()
                 preferredInputSourceMonitor.endVoiceSession()
+                defaultInputCoordinator.endVoiceSession(
+                    owner: .heldVoiceKey,
+                    reason: "key_down_failed",
+                    immediate: true
+                )
             }
             voiceKeyLatch.rollback(transition)
             AppLogger.shared.write(
@@ -333,6 +362,7 @@ extension BridgeAppModel {
             preferredInputSourceMonitor.markVoiceTriggerSubmitted()
         } else {
             preferredInputSourceMonitor.endVoiceSession()
+            defaultInputCoordinator.endVoiceSession(owner: .heldVoiceKey, reason: "key_up")
         }
         if shouldHold {
             voiceKeyReleaseRetry?.cancel()
@@ -385,6 +415,15 @@ extension BridgeAppModel {
             pendingVoiceKeyMode = nil
             voiceSession.commandAudio.cancel()
             if pendingVoiceKeyActivationCompletion != nil { cancelPendingVoiceKeyActivation() }
+            defaultInputCoordinator.endVoiceSession(
+                owner: .heldVoiceKey,
+                reason: "unlatched_cleanup",
+                immediate: true
+            )
+            defaultInputCoordinator.endVoiceSession(
+                owner: .hardwareVoiceKey,
+                reason: "unlatched_cleanup"
+            )
             return true
         }
         guard let heldVoiceKeyMode else {
@@ -412,6 +451,7 @@ extension BridgeAppModel {
         voiceKeyLatch.reset()
         self.heldVoiceKeyMode = nil
         preferredInputSourceMonitor.endVoiceSession()
+        defaultInputCoordinator.endVoiceSession(owner: .heldVoiceKey, reason: "forced_key_up")
         isVoiceTriggerEnabled = true
         voiceShortcutStatus = LocalizedMessage(
             "voice_button.status.\(heldVoiceKeyMode.statusIdentifier)_released"
